@@ -7,7 +7,11 @@ Two things ship from this repo:
 - **The npm package** `musictheoryjs-mcp`, which is the local server that
   `npx` runs.
 
-Releases run through Changesets, like the library. Each change gets a
+Releases run through Changesets, like the library. `@changesets/cli` is pinned to
+2.x on purpose: `changesets/action@v1` reads the CLI's output to tell whether
+anything was published, and it doesn't recognize the 3.x format, so with 3.x
+a release publishes to npm but skips the Worker deploy and the registry.
+ Each change gets a
 changeset (`bunx changeset`). Pushing to `main` opens a "Version Packages"
 PR. Merging that PR publishes to npm with provenance and deploys the Worker,
 so the hosted server and the package stay on the same version.

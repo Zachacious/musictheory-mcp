@@ -51,5 +51,8 @@ respell them.
 
 create_backing_track and write_notation return the file as an embedded
 resource (base64 MIDI, or MusicXML/ABC text). The local server can also
-save it with outputPath, and read MIDI and WAV files by path.
+save it with outputPath, and read MIDI and WAV files by path. Paths can be
+absolute or start with ~ (the home folder); relative paths resolve against
+the folder the client started the server in (the home folder if that is /),
+or MUSICTHEORYJS_MCP_DIR when it is set. Results give the absolute path.
 `;

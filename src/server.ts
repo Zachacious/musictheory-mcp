@@ -76,6 +76,11 @@ export function createServer(io: ServerIO = REMOTE): McpServer {
 /** JSON Schemas by `${variant}:${tool}`, shared by every server in this process or isolate. */
 const SCHEMA_CACHE = new Map<string, unknown>();
 
+/** The cached schema keys, for tests. */
+export function cachedSchemaKeys(): string[] {
+  return [...SCHEMA_CACHE.keys()];
+}
+
 type StandardJson = { input: (o?: unknown) => unknown; output: (o?: unknown) => unknown };
 type WithStandard = { "~standard": { jsonSchema?: StandardJson } };
 

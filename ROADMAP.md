@@ -123,12 +123,12 @@ there, in the 3.4.0 release. The server needs `^3.4.0`: it uses
 
 ## Phase 5: Release
 
-- [ ] Cloudflare API token as a repo secret (DEPLOY.md §1), then the
-      Cloudflare setup workflow: deploy, Bot Fight Mode off, rate limit,
-      production smoke test (DEPLOY.md §2).
-- [ ] First npm publish by hand, then set up trusted publishing
+- [x] Hosted server live at mcp.musictheoryjs.com: Worker deployed, Bot Fight
+      Mode off, rate limit set, production smoke-tested (DEPLOY.md §1–2).
+- [x] npm: 0.1.0 by hand, 0.1.1 from CI with trusted publishing
       (DEPLOY.md §3).
-- [ ] Listing in the official MCP Registry (DEPLOY.md §4).
+- [x] Listed in the official MCP Registry as
+      io.github.Zachacious/musictheory-mcp (DEPLOY.md §4).
 - [ ] Submission to the major MCP directories, and PRs to the curated MCP
       server lists.
 

@@ -4,15 +4,16 @@
  * writes files on this machine (MIDI, WAV, MusicXML), and adds the audio tools.
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { dirname } from "node:path";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { localPath } from "./paths.js";
 import { createServer } from "./server.js";
 
 const io = {
   local: true,
-  readFile: async (path: string) => new Uint8Array(await readFile(resolve(path))),
+  readFile: async (path: string) => new Uint8Array(await readFile(localPath(path))),
   writeFile: async (path: string, bytes: Uint8Array) => {
-    const full = resolve(path);
+    const full = localPath(path);
     await mkdir(dirname(full), { recursive: true });
     await writeFile(full, bytes);
     return full;

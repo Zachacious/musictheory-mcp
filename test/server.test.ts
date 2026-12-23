@@ -16,7 +16,7 @@ import {
 } from "musictheoryjs";
 import pkg from "../package.json";
 import { toBase64 } from "../src/lib.js";
-import { createServer, REMOTE, type ServerIO } from "../src/server.js";
+import { cachedSchemaKeys, createServer, REMOTE, type ServerIO } from "../src/server.js";
 import { VERSION } from "../src/version.js";
 
 async function connect(io: ServerIO = REMOTE) {
@@ -116,10 +116,11 @@ describe("server", () => {
     // Validation still runs through Zod.
     const bad = await callRaw("chord_info", { symbols: [] });
     expect(bad.isError).toBe(true);
-    // The cached listing is cheap.
-    const t0 = performance.now();
-    await again.listTools();
-    expect(performance.now() - t0).toBeLessThan(8);
+    // Each tool is converted once per variant, then served from the cache.
+    const { tools } = await again.listTools();
+    const keys = cachedSchemaKeys();
+    for (const t of tools) expect(keys).toContain(`remote:${t.name}:input`);
+    expect(keys.filter((k) => k.startsWith("remote:"))).toHaveLength(tools.length);
   });
 
   test("resources and prompts are listed and readable", async () => {
