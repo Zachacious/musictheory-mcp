@@ -1,5 +1,11 @@
 # musictheoryjs-mcp
 
+## 0.1.6
+
+### Patch Changes
+
+- 1754391: The README links the MusicTheoryJS plugin in Claude's plugin directory.
+
 ## 0.1.5
 
 ### Patch Changes
