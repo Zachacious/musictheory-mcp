@@ -47,7 +47,7 @@
     "prepublishOnly": "bun run build",
     "changeset": "changeset",
     "version": "changeset version && bun run scripts/sync-version.ts && biome check --write .",
-    "release": "bun run build && changeset publish",
+    "release": "bun run build && bun run scripts/publish.ts",
     "check:stdio": "bun run build && node scripts/stdio-check.mjs",
     "smoke": "bun run scripts/smoke.ts",
     "fuzz": "bun run scripts/fuzz.ts",
