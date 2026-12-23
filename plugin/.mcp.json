@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "musictheoryjs": {
+      "type": "http",
+      "url": "https://mcp.musictheoryjs.com/mcp"
+    }
+  }
+}

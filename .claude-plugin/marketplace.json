@@ -1,0 +1,15 @@
+{
+  "name": "musictheoryjs",
+  "description": "MusicTheoryJS for Claude: the music theory MCP server and the musictheoryjs Agent Skill.",
+  "owner": {
+    "name": "Zach Moore",
+    "url": "https://zachmoore.dev"
+  },
+  "plugins": [
+    {
+      "name": "musictheoryjs",
+      "source": "./plugin",
+      "description": "The MusicTheoryJS MCP server (chord names, harmony analysis, guitar shapes and tab, MIDI backing tracks, sheet music) plus an Agent Skill for writing code with the musictheoryjs library."
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import {
   drop2,
   drop3,
   intervalName,
+  Note,
   negativeChord,
   neoRiemannian,
   simplifyChord,
@@ -82,13 +83,16 @@ export function registerChordTools(server: McpServer): void {
       description:
         "Name the chord a set of notes forms, ranked best first, with root, slash bass, omitted and added tones, and a confidence. Spelling matters (Ab C Eb F# is a German sixth, Ab C Eb Gb is Ab7). Pass the key when known: C E G A is C6 in C major but Am7/C in A minor, and MIDI numbers are spelled in the key. Collections that are not chords get their set-class name and established names (Viennese trichord, mystic chord, tone cluster...).",
       inputSchema: z.object({
-        notes: notesInput.describe("The notes, lowest first, as names or MIDI numbers"),
+        notes: notesInput.describe(
+          'The notes, lowest first, as names or MIDI numbers. Names without octaves ("E G C") are stacked upward in the order given, so the first is the bass.',
+        ),
         key: keyInput.optional(),
         limit: z.number().int().min(1).max(20).optional().describe("How many readings to return (default 5)"),
       }),
       annotations: READ_ONLY,
     },
-    handle(({ notes, key, limit = 5 }) => {
+    handle(({ notes: input, key, limit = 5 }) => {
+      const notes = stackInOrder(input);
       const readings = detectChords(notes, key ? { key } : {}).slice(0, limit);
       const sonority = detectSonority(notes);
       return ok({
@@ -187,6 +191,26 @@ export function registerChordTools(server: McpServer): void {
       });
     }),
   );
+}
+
+/**
+ * "E G C" means E in the bass. Bare note names would all land in octave 4
+ * (C4 below E4), so when no note gives an octave, each one is placed above
+ * the one before it, starting in octave 4. Lists with octaves or MIDI numbers
+ * are used as given.
+ */
+export function stackInOrder(notes: readonly (string | number)[]): (string | number)[] {
+  const bare = notes.every((n) => typeof n === "string" && !/\d/.test(n));
+  if (!bare) return [...notes];
+  const out: string[] = [];
+  let below = -1;
+  for (const name of notes as string[]) {
+    let n = Note.from(`${name.trim()}4`);
+    while (n.midi <= below) n = n.withOctave(n.octave + 1);
+    out.push(n.toString());
+    below = n.midi;
+  }
+  return out;
 }
 
 function stripOctave(name: string): string {

@@ -603,3 +603,17 @@ describe("file analysis reads the key from the chords", () => {
     }
   });
 });
+
+describe("identify_chord with bare note names", () => {
+  test("stacks them upward in the order given, so the first is the bass", async () => {
+    expect((await call("identify_chord", { notes: ["E", "G", "C"] })).best).toBe("C/E");
+    expect((await call("identify_chord", { notes: ["G", "B", "D", "F"] })).best).toBe("G7");
+    expect((await call("identify_chord", { notes: ["C", "E", "G", "A"] })).best).toBe("C6");
+    expect((await call("identify_chord", { notes: ["A", "C", "E", "G"] })).best).toBe("Am7");
+  });
+
+  test("leaves notes with octaves and MIDI numbers as given", async () => {
+    expect((await call("identify_chord", { notes: ["C5", "E4", "G4"] })).best).toBe("C/E");
+    expect((await call("identify_chord", { notes: [64, 67, 72] })).best).toBe("C/E");
+  });
+});
