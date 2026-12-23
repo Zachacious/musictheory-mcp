@@ -1,0 +1,39 @@
+# Publishes server.json to the official MCP Registry
+# (registry.modelcontextprotocol.io). Auth is GitHub OIDC, so no token: the
+# registry trusts io.github.zachacious/* from this repo's workflows. The npm
+# package must already be published, since the registry checks that its
+# package.json carries the same mcpName. Runs after each release (release.yml)
+# and by hand.
+name: MCP Registry
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  MCP_PUBLISHER_VERSION: v1.8.41
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: sigstore/cosign-installer@v3
+      - name: Install mcp-publisher (pinned, signature checked)
+        run: |
+          set -euo pipefail
+          base="https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION"
+          file="mcp-publisher_linux_amd64.tar.gz"
+          curl -sfLO "$base/$file"
+          curl -sfLO "$base/$file.sigstore.json"
+          cosign verify-blob "$file" --bundle "$file.sigstore.json" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            --certificate-identity-regexp "^https://github.com/modelcontextprotocol/registry/"
+          tar xzf "$file" mcp-publisher
+      - run: ./mcp-publisher login github-oidc
+      # --skip-existing: re-running for a version already listed is a no-op.
+      - run: ./mcp-publisher publish --skip-existing

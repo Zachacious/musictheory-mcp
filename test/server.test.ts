@@ -50,6 +50,15 @@ describe("server", () => {
     expect(VERSION).toBe(pkg.version);
   });
 
+  test("the MCP Registry listing matches package.json", async () => {
+    const listing = JSON.parse(await readFile(new URL("../server.json", import.meta.url), "utf8"));
+    expect(listing.name).toBe(pkg.mcpName);
+    expect(listing.version).toBe(pkg.version);
+    expect(listing.packages[0].identifier).toBe(pkg.name);
+    expect(listing.packages[0].version).toBe(pkg.version);
+    expect(listing.description.length).toBeLessThanOrEqual(100);
+  });
+
   test("remote server lists the theory tools and no local-only ones", async () => {
     const { tools } = await client.listTools();
     const names = tools.map((t) => t.name).sort();

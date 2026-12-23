@@ -14,111 +14,73 @@ so the hosted server and the package stay on the same version.
 
 ## One-time setup
 
-### 0. MusicTheoryJS 3.4.0 first
+Two steps need you, because they need your Cloudflare and npm logins.
+Everything else runs from GitHub Actions.
 
-The server needs MusicTheoryJS 3.4.0 (`detectProgressionKey`). Publish the
-library, then run `bun add musictheoryjs@^3.4.0` here so `package.json` and
-`bun.lock` pick it up, before the first deploy or publish below.
+### 1. Cloudflare API token (you)
 
-### 1. First Worker deploy (from your machine)
+In the Cloudflare dashboard, go to My Profile → API Tokens → Create Token,
+and start from the **Edit Cloudflare Workers** template. Set **Account
+Resources** to your account and **Zone Resources** to `musictheoryjs.com`,
+then add two permissions:
 
-The `musictheoryjs.com` zone is on Cloudflare (nameservers
-`angela`/`vern.ns.cloudflare.com`), so wrangler creates the `mcp` DNS record
-and its certificate itself. Don't create an `mcp` DNS record by hand first:
-the custom domain fails if a record already exists.
+- Zone → **Bot Management** → Edit (to turn off Bot Fight Mode)
+- Zone → **Zone WAF** → Edit (for the rate-limiting rule)
+
+Create the token and store it as a repo secret. `gh` prompts for the value,
+so it never lands in your shell history:
 
 ```sh
-npx wrangler login
-npx wrangler deploy
-bun run smoke https://mcp.musictheoryjs.com/mcp
-curl https://mcp.musictheoryjs.com/health
+gh secret set CLOUDFLARE_API_TOKEN -R Zachacious/musictheory-mcp
 ```
 
-The certificate can take a few minutes to issue. If the smoke test fails
-with a TLS error right after the first deploy, wait and retry.
+### 2. Cloudflare setup (automatic)
 
-### 1a. Check the zone's security settings
+Run the **Cloudflare setup** workflow (`gh workflow run cloudflare-setup.yml`).
+It's safe to re-run. It:
 
-The Worker shares the zone's security settings with the docs site, and two
-of them can block MCP clients. Check both in the Cloudflare dashboard for
-`musictheoryjs.com`, under **Security → Settings**, filtered by **Bot
-traffic**:
+- deploys the Worker to `mcp.musictheoryjs.com`. Wrangler creates the DNS
+  record and certificate, so don't add an `mcp` record by hand.
+- turns off **Bot Fight Mode**. It challenges traffic that looks automated,
+  which every MCP client is, and on the Free plan it can't be skipped for one
+  hostname. Switching it off doesn't affect DDoS protection, which is always
+  on.
+- adds the zone's one free **rate-limiting rule**: 100 requests per 10
+  seconds per IP on `mcp.musictheoryjs.com`, blocking for 10 seconds. If the
+  zone already has a rate-limiting rule of its own, it leaves that alone and
+  warns instead.
+- smoke-tests production, including a request with a browser `Origin`.
 
-- **Bot Fight Mode must be off.** It challenges traffic that looks
-  automated, which every MCP client is, and on the Free plan it can't be
-  skipped for one hostname. If it's on, `mcp.musictheoryjs.com` will fail
-  for clients in ways that are hard to diagnose. Switching it off doesn't
-  affect DDoS protection, which is always on.
-- **Block AI bots** is aimed at crawlers and should leave MCP traffic alone.
-  After launch, check **Security → Analytics → Events** for blocked requests
-  to `mcp.musictheoryjs.com`. If any appear, the **Service** field shows
-  which feature blocked them.
+Its summary prints the account ID. Store that as `CLOUDFLARE_ACCOUNT_ID`,
+which release deploys use. It isn't secret.
 
-### 1b. Rate limiting (Free plan: one rule)
+Some MCP clients connect from their vendor's servers, where many users share a
+few IPs. If **Security → Analytics → Events** shows `mcp.musictheoryjs.com`
+requests being blocked, raise the rate. **Block AI bots** targets crawlers and
+should leave MCP traffic alone, but check the same page after launch.
 
-So one client can't use up the 100,000 free requests a day, add the zone's
-one free rate-limiting rule: **Security → Security rules → Create rule →
-Rate limiting rules**.
-
-- Name: `MCP per-IP limit`
-- Expression: `(http.host eq "mcp.musictheoryjs.com")`
-- Characteristics: IP (fixed on Free)
-- Rate: **100 requests per 10 seconds**
-- Action: Block, for 10 seconds (the only Free options)
-
-A busy assistant session makes a handful of calls a second at most, so 100
-in 10 seconds only stops scripts. Some MCP clients reach the server from
-their vendor's backends, where many users share a few IPs. If Security
-Events shows those being blocked, raise the rate.
-
-### 2. Deploys from GitHub Actions
-
-1. In the Cloudflare dashboard, go to My Profile → API Tokens and create a
-   token from the **Edit Cloudflare Workers** template. Scope it to your
-   account and the `musictheoryjs.com` zone.
-2. In the GitHub repo, go to Settings → Secrets and variables → Actions and
-   add:
-   - `CLOUDFLARE_API_TOKEN`: the token from step 1.
-   - `CLOUDFLARE_ACCOUNT_ID`: shown on the Workers overview page.
-3. Run the **Deploy Worker** workflow once by hand to confirm the token
-   works.
-
-If the deploy fails on the custom domain with a permissions error, add
-**Zone → DNS → Edit** for `musictheoryjs.com` to the token.
-
-### 3. First npm publish (by hand)
+### 3. First npm publish (you)
 
 npm trusted publishing can only be set up for a package that already exists,
-so the very first version goes out from your machine:
+so the first version goes out from your machine. Run:
 
 ```sh
-npm login
-bun run build
-npm publish --access public
+bash scripts/first-publish.sh
 ```
 
-Then on npmjs.com, open the package → Settings → Trusted Publisher, choose
-GitHub Actions, and enter repository `Zachacious/musictheory-mcp` and
-workflow `release.yml`. From then on, merging the Version Packages PR
-publishes with provenance and needs no token.
+It logs you in if needed, runs the checks, publishes the package, and links
+it to `release.yml` with `npm trust`. Both steps ask for your 2FA code. After
+that, merging a Version Packages PR publishes with provenance and needs no
+token.
 
-### 4. MCP Registry
+### 4. MCP Registry (automatic)
 
-The official registry at registry.modelcontextprotocol.io lists servers by
-reverse-DNS name. `package.json` already carries
-`"mcpName": "io.github.zachacious/musictheory-mcp"`, which the registry
-uses to confirm that the npm package belongs to this server.
-
-```sh
-# install mcp-publisher (see the registry's quickstart), then:
-mcp-publisher init        # writes server.json; add the remote URL too
-mcp-publisher login github
-mcp-publisher publish
-```
-
-Check the generated `server.json` against the registry's current schema
-before publishing, and list both the npm package and the remote
-`https://mcp.musictheoryjs.com/mcp` (Streamable HTTP).
+The **MCP Registry** workflow (`registry.yml`) publishes `server.json` to
+registry.modelcontextprotocol.io. It signs in with GitHub OIDC, so it needs
+no token. It runs after every release. For the first listing, run it by hand
+once the npm package exists: `gh workflow run registry.yml`. The registry
+checks that the npm package's `mcpName` matches `server.json`, and
+`scripts/sync-version.ts` keeps both versions in step with `package.json`.
 
 ## Running on the free plan
 

@@ -101,7 +101,7 @@ there, in the 3.4.0 release. The server needs `^3.4.0`: it uses
       scale do I solo with over Am7 D7?") and check that a model picks the
       right tool and arguments. Tighten tool descriptions where it doesn't.
 - [ ] Rate limiting: the zone's one free WAF rate-limiting rule
-      (DEPLOY.md §1b).
+      (cloudflare-setup.yml, DEPLOY.md §2).
 - [ ] Production CPU check: run the smoke test against production, read the
       CPU times in Workers metrics, and confirm no tool regularly goes over
       10 ms. If one does, cap its input lower on the remote server or move
@@ -123,8 +123,9 @@ there, in the 3.4.0 release. The server needs `^3.4.0`: it uses
 
 ## Phase 5: Release
 
-- [ ] First Worker deploy, then smoke-test production (DEPLOY.md §1).
-- [ ] GitHub secrets for deploys (DEPLOY.md §2).
+- [ ] Cloudflare API token as a repo secret (DEPLOY.md §1), then the
+      Cloudflare setup workflow: deploy, Bot Fight Mode off, rate limit,
+      production smoke test (DEPLOY.md §2).
 - [ ] First npm publish by hand, then set up trusted publishing
       (DEPLOY.md §3).
 - [ ] Listing in the official MCP Registry (DEPLOY.md §4).
