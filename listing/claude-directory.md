@@ -1,5 +1,8 @@
 # Claude connectors directory listing
 
+**Status: published** (December 2026) as a Community connector:
+https://claude.ai/plugins/id/plugin_016chf1UEty2RfEyFDcjR25C
+
 Copy for the submission portal at https://claude.ai/directory/manage
 (**Submit new → MCP connector**). Each field below matches a portal field,
 in portal order. Character limits are the portal's; the counts in brackets
@@ -9,6 +12,20 @@ are checked by `bun run scripts/listing-check.ts`.
 
 - **Server URL:** `https://mcp.musictheoryjs.com/mcp`
 - **Users connect to different URLs:** No (one URL for everyone).
+
+### Auto-connect and "Setup guide for admins"
+
+Auto-connect is Claude's name for Enterprise Managed Auth: Team and
+Enterprise organizations connect their members to a signed-in service
+without an OAuth consent screen. Anthropic only marks Verified listings as
+supporting it, and declaring support requires a server that accepts ID-JAG
+tokens (jwt-bearer grant). This server has no sign-in at all, so it doesn't
+apply: leave auto-connect off / don't click **Declare support**. Anyone can
+connect without a sign-in screen already.
+
+If the portal asks for a **Setup guide** URL anyway, use the MCP guide, which
+has setup for every client: `https://musictheoryjs.com/guides/mcp/`
+(source: claude.com/docs/connectors/building/enterprise-managed-auth).
 
 ## 2. Tools
 
@@ -60,6 +77,15 @@ preference: *Education*, *Music* (or *Media & Entertainment*), *Creativity*
 > 4. Make practice and arranging material: MIDI backing tracks from a chord chart, and MusicXML or ABC sheet music with chord symbols and lyrics.
 > 5. Teach and study theory, including microtonal tunings, set theory, twelve-tone rows, and counterpoint.
 
+**Example prompts** (the directory policy asks for at least three working
+examples; every answer below comes from the live server):
+
+> 1. "What chord is E G C, and how do I play it on guitar?" → C/E (C major over E), played 032010.
+> 2. "Analyze Cmaj7 | A7 | Dm7 | G7 | Fm6 | Cmaj7 and explain the Fm6." → In C major: Imaj7, V7/ii, ii7, V7, ivm6, Imaj7; the Fm6 is borrowed from C minor.
+> 3. "Where should I put a capo for Eb Ab Bb?" → Capo 1, playing D, G and A shapes.
+> 4. "What key is C Am Dm G in?" → C major.
+> 5. "Make a swing backing track for Dm7 | G7 | Cmaj7 | Cmaj7, four times through." → A MIDI file with chords, bass, and drums.
+
 **What users need before connecting:**
 
 > Nothing. No account, sign-in, API key, or setup.
@@ -76,10 +102,12 @@ preference: *Education*, *Music* (or *Media & Entertainment*), *Creativity*
 
 ## 6. How users authenticate
 
-No authentication. The server needs none for any tool. If the portal only
-offers "Always required" and "Required when the server asks", there is no
-sign-in to configure: choose the option for servers that don't ask, or ask
-mcp-review@anthropic.com which to pick.
+No authentication: the server is what Anthropic's docs call an authless
+server (auth type `none`, "Supported by default"). Don't add an OAuth
+sign-in, client ID, client secret, or headers. If the portal makes you pick
+an **Authentication requirement**, choose **Required when the server asks**
+(the server never asks). No test account is needed, since there's nothing
+to sign in to.
 
 ## 7. Data handling
 
@@ -89,10 +117,12 @@ mcp-review@anthropic.com which to pick.
 
 ## 8. Test & launch
 
-Confirm once you have run the tools as a custom connector in Claude (see
-"Before you submit" below). The MCP Inspector run is covered by
-`bun run smoke https://mcp.musictheoryjs.com/mcp`, and every tool is
-exercised in `bun test` and `bun run fuzz`.
+Every tool has been run over MCP against the live server:
+`bun run check:prod` calls all 25 tools, 7 resources, and 3 prompts on
+`https://mcp.musictheoryjs.com/mcp` with the official MCP client over
+Streamable HTTP, and checks each answer is musically right (first run:
+all passed, December 23, 2026). Also try a few tools as a custom connector
+in Claude before ticking the box.
 
 ## 9. Compliance
 

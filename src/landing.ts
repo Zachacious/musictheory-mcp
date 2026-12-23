@@ -31,7 +31,8 @@ export const LANDING = `<!doctype html>
   <p class="url"><code>https://mcp.musictheoryjs.com/mcp</code></p>
 
   <h2>Connect</h2>
-  <p>Add it as a remote MCP server (Streamable HTTP) in your client. No account or key needed. In Claude Code:</p>
+  <p>In claude.ai or Claude Desktop, it's in Claude's connector directory: open the <a href="https://claude.ai/plugins/id/plugin_016chf1UEty2RfEyFDcjR25C">MusicTheoryJS listing</a> and click <strong>Connect</strong>. No account or key needed.</p>
+  <p>In any other client, add the address above as a remote MCP server (Streamable HTTP). In Claude Code:</p>
   <pre>claude mcp add --transport http musictheory https://mcp.musictheoryjs.com/mcp</pre>
   <p>Or run it on your own machine, which adds audio analysis and reading and writing local files:</p>
   <pre>npx -y musictheoryjs-mcp</pre>

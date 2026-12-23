@@ -44,7 +44,11 @@ files in the answer come from tested code instead of a guess.
 
 ## Quick start
 
-The hosted server needs no install, account, or key:
+**In claude.ai or Claude Desktop:** open the
+[MusicTheoryJS listing](https://claude.ai/plugins/id/plugin_016chf1UEty2RfEyFDcjR25C) in Claude's
+connector directory and click **Connect**. That's all; there's no sign-in.
+
+**Anywhere else,** the hosted server needs no install, account, or key:
 
 ```
 https://mcp.musictheoryjs.com/mcp
@@ -91,9 +95,14 @@ Add `--scope user` to make it available in every project.
 
 ### Claude.ai and Claude Desktop
 
-**Hosted:** open **Customize → Connectors**, click **+ Add**, then **Add
-custom connector**, and paste `https://mcp.musictheoryjs.com/mcp`. No sign-in
-is needed.
+**Hosted:** open the [MusicTheoryJS listing](https://claude.ai/plugins/id/plugin_016chf1UEty2RfEyFDcjR25C)
+in Claude's connector directory and click **Connect**, or search for
+MusicTheoryJS in Claude's connectors. To add it by hand instead, open
+**Customize → Connectors**, click **+ Add**, then **Add custom connector**,
+and paste `https://mcp.musictheoryjs.com/mcp`. No sign-in is needed.
+
+Servers added in Claude Code (including Claude Code in WSL) don't carry over
+to Claude Desktop; each app keeps its own list.
 
 **Local:** add this to `claude_desktop_config.json` (Settings → Developer →
 Edit Config), then restart Claude Desktop:

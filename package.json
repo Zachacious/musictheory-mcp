@@ -50,7 +50,8 @@
     "release": "bun run build && changeset publish",
     "check:stdio": "bun run build && node scripts/stdio-check.mjs",
     "smoke": "bun run scripts/smoke.ts",
-    "fuzz": "bun run scripts/fuzz.ts"
+    "fuzz": "bun run scripts/fuzz.ts",
+    "check:prod": "bun run scripts/prod-check.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.6.0",
