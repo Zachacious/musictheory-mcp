@@ -254,10 +254,12 @@ The full tool reference, with what each tool takes and returns, is on the
 
 ## Privacy and security
 
-**Hosted.** The server keeps nothing. Each request starts a fresh server,
-runs the tool, and returns. There's no database, no account, and no logging
-of what you send beyond Cloudflare's standard request metrics. It can't
-reach your files, and audio never goes to it.
+**Hosted.** The server stores nothing you send. Each request starts a fresh
+server, runs the tool, and returns. There's no database and no account.
+Cloudflare logs each request's URL, headers (including your IP address), and
+status for up to 7 days; it doesn't log request bodies, which is where tool
+arguments travel. The server can't reach your files, and audio never goes to
+it. Full details: [privacy policy](https://musictheoryjs.com/privacy/).
 
 **Local.** Nothing leaves your machine. The server runs as you, so it can
 read and write any file your user account can, but only when the assistant

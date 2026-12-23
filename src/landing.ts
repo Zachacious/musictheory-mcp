@@ -47,7 +47,7 @@ export const LANDING = `<!doctype html>
   </ul>
 
   <h2>More</h2>
-  <p>Setup for each client, the full tool list, and privacy notes are in the <a href="https://musictheoryjs.com/guides/mcp/">MCP guide</a>. The server is open source: <a href="https://github.com/Zachacious/musictheory-mcp">github.com/Zachacious/musictheory-mcp</a>. It runs on <a href="https://musictheoryjs.com">MusicTheoryJS</a>.</p>
+  <p>Setup for each client and the full tool list are in the <a href="https://musictheoryjs.com/guides/mcp/">MCP guide</a>. The server stores nothing you send; see the <a href="https://musictheoryjs.com/privacy/">privacy policy</a>. The server is open source: <a href="https://github.com/Zachacious/musictheory-mcp">github.com/Zachacious/musictheory-mcp</a>. It runs on <a href="https://musictheoryjs.com">MusicTheoryJS</a>.</p>
 </main>
 </body>
 </html>`;
