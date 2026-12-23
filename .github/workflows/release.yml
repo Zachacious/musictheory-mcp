@@ -1,0 +1,56 @@
+# On every push to main: Changesets opens (or updates) a "Version Packages" PR
+# from pending changesets. Merging that PR publishes the new version to npm
+# with provenance (npm trusted publishing, no token) and deploys the Worker.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+concurrency: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: "https://registry.npmjs.org"
+      # Trusted publishing (OIDC) needs npm >= 11.5.1.
+      - run: npm install -g npm@12
+      - run: bun install --frozen-lockfile
+      - name: Verify
+        run: |
+          bun run lint
+          bun run typecheck
+          bun test
+          bun run check:stdio
+      - name: Create release PR or publish
+        id: changesets
+        uses: changesets/action@v1
+        with:
+          version: bun run version
+          publish: bun run release
+          commit: "chore: version packages"
+          title: "chore: version packages"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # The Worker ships with each published version, so the hosted server and
+      # the npm package never disagree.
+      - name: Deploy the Worker
+        if: steps.changesets.outputs.published == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          packageManager: bun

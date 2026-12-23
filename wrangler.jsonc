@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "musictheoryjs-mcp",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // mcp.musictheoryjs.com: the zone is on this Cloudflare account, so wrangler
+  // creates the DNS record and certificate on first deploy.
+  "routes": [{ "pattern": "mcp.musictheoryjs.com", "custom_domain": true }],
+  "workers_dev": true,
+  "observability": { "enabled": true }
+}

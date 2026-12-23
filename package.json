@@ -1,0 +1,71 @@
+{
+  "name": "musictheoryjs-mcp",
+  "version": "0.1.0",
+  "description": "An MCP server that gives AI assistants real music theory: chords, scales, keys, harmony analysis, voicings, guitar tab, MIDI, notation, and tunings, powered by MusicTheoryJS.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Zach Moore",
+  "homepage": "https://musictheoryjs.com/guides/mcp/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Zachacious/musictheory-mcp.git"
+  },
+  "bugs": "https://github.com/Zachacious/musictheory-mcp/issues",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "music-theory",
+    "chords",
+    "scales",
+    "midi",
+    "guitar-tab",
+    "musicxml",
+    "ai",
+    "claude"
+  ],
+  "bin": {
+    "musictheoryjs-mcp": "dist/stdio.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/stdio.js",
+    "dev": "wrangler dev",
+    "dev:stdio": "bun run src/stdio.ts",
+    "deploy": "wrangler deploy",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "inspect": "npx @modelcontextprotocol/inspector bun run src/stdio.ts",
+    "prepublishOnly": "bun run build",
+    "changeset": "changeset",
+    "version": "changeset version && bun run scripts/sync-version.ts && biome check --write .",
+    "release": "bun run build && changeset publish",
+    "check:stdio": "bun run build && node scripts/stdio-check.mjs",
+    "smoke": "bun run scripts/smoke.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "musictheoryjs": "^3.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@changesets/cli": "^3.2.0",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@types/bun": "^1.5.0",
+    "@types/node": "^26.6.12",
+    "agents": "^0.38.1",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0"
+  },
+  "mcpName": "io.github.zachacious/musictheory-mcp"
+}
