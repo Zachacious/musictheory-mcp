@@ -45,8 +45,8 @@ For the local server:
 }
 ```
 
-Claude.ai and the Claude apps can add the hosted URL under
-Settings → Connectors → Add custom connector.
+In Claude.ai and Claude Desktop, open Customize → Connectors, click **+ Add**,
+then **Add custom connector**, and paste the hosted URL.
 
 ## What it can do
 
@@ -95,6 +95,7 @@ bun run dev            # the Worker at http://localhost:8787/mcp
 bun run dev:stdio      # the local server over stdio
 bun run inspect        # MCP Inspector against the local server
 bun run smoke http://localhost:8787/mcp   # end-to-end over HTTP
+bun run fuzz           # every tool against hostile input
 ```
 
 `src/server.ts` builds the server for both transports. `src/stdio.ts` is

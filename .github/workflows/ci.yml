@@ -20,6 +20,8 @@ jobs:
       - run: bun run lint
       - run: bun run typecheck
       - run: bun test
+      # Every tool against hostile input: no throws, no hangs, nothing slow.
+      - run: bun run fuzz
       # The npm package, run under Node over stdio, as `npx` users get it.
       - run: bun run check:stdio
       # The Worker bundles (no deploy).

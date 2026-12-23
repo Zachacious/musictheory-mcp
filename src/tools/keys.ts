@@ -1,11 +1,12 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import {
-  Chord,
   circleOfFifths,
   closelyRelatedKeys,
   detectKey,
+  detectProgressionKey,
   diatonicChords,
   enharmonicKey,
+  type KeyEstimate,
   keyFromSignature,
   practicalKey,
   key as toKey,
@@ -89,7 +90,7 @@ export function registerKeyTools(server: McpServer): void {
     {
       title: "Detect key",
       description:
-        "Estimate the key of a melody, a set of notes, or a chord progression (Krumhansl–Schmuckler profiles), ranked with scores. Pass notes, chord symbols, or both.",
+        "Estimate the key of a melody, a set of notes, or a chord progression, ranked with scores. Chords are read by what they do in each key (so C D7 G C is C major, not G); notes use Krumhansl–Schmuckler profiles. Pass notes, chord symbols in order, or both; with both, the chords decide.",
       inputSchema: z.object({
         notes: notesInput.optional(),
         chords: chordSymbolsInput.optional(),
@@ -98,12 +99,17 @@ export function registerKeyTools(server: McpServer): void {
       annotations: READ_ONLY,
     },
     handle(({ notes = [], chords = [], limit = 5 }) => {
-      const tones = [...notes, ...chords.flatMap((c) => Chord.from(c).noteNames())];
-      if (!tones.length) throw new TypeError('give "notes" or "chords"');
-      const ranked = detectKey(tones).slice(0, limit);
+      if (!notes.length && !chords.length) throw new TypeError('give "notes" or "chords"');
+      const list = (ranked: readonly KeyEstimate[]) =>
+        ranked.slice(0, limit).map((r) => ({ key: r.key.toString(), score: round(r.score, 3) }));
+      const fromNotes = notes.length ? list(detectKey(notes)) : null;
+      const fromChords = chords.length ? list(detectProgressionKey(chords)) : null;
+      const candidates = fromChords ?? fromNotes ?? [];
       return ok({
-        best: ranked[0] ? toKey(ranked[0].key).toString() : null,
-        candidates: ranked.map((r) => ({ key: toKey(r.key).toString(), score: round(r.score, 3) })),
+        best: candidates[0]?.key ?? null,
+        method: fromChords ? "chord functions" : "pitch profile",
+        candidates,
+        ...(fromChords && fromNotes ? { fromNotes } : {}),
       });
     }),
   );

@@ -55,6 +55,7 @@ export function createServer(io: ServerIO = REMOTE): McpServer {
     },
     { instructions: INSTRUCTIONS },
   );
+  memoizeToolSchemas(server, io.local ? "local" : "remote");
 
   registerNoteTools(server);
   registerChordTools(server);
@@ -70,6 +71,46 @@ export function createServer(io: ServerIO = REMOTE): McpServer {
   registerResources(server);
   registerPrompts(server);
   return server;
+}
+
+/** JSON Schemas by `${variant}:${tool}`, shared by every server in this process or isolate. */
+const SCHEMA_CACHE = new Map<string, unknown>();
+
+type StandardJson = { input: (o?: unknown) => unknown; output: (o?: unknown) => unknown };
+type WithStandard = { "~standard": { jsonSchema?: StandardJson } };
+
+/**
+ * The SDK converts every tool's Zod schema to JSON Schema on each
+ * `tools/list`: about 10 ms for these tools, the whole of a Worker's Free-plan
+ * CPU budget, and every client lists tools when it connects. A tool's schema
+ * never changes, so its conversion is computed once and reused. Validation
+ * still runs through Zod on every call.
+ */
+function memoizeToolSchemas(server: McpServer, variant: string): void {
+  const register = server.registerTool.bind(server) as (...args: unknown[]) => unknown;
+  (server as unknown as { registerTool: (...args: unknown[]) => unknown }).registerTool = (
+    name: unknown,
+    config: unknown,
+    ...rest: unknown[]
+  ) => {
+    const schema = (config as { inputSchema?: WithStandard } | undefined)?.inputSchema;
+    const std = schema?.["~standard"];
+    if (schema && std?.jsonSchema) {
+      const json = std.jsonSchema;
+      const once =
+        (io: "input" | "output") =>
+        (options?: unknown): unknown => {
+          const key = `${variant}:${String(name)}:${io}`;
+          if (!SCHEMA_CACHE.has(key)) SCHEMA_CACHE.set(key, json[io](options));
+          return SCHEMA_CACHE.get(key);
+        };
+      Object.defineProperty(schema, "~standard", {
+        value: { ...std, jsonSchema: { input: once("input"), output: once("output") } },
+        configurable: true,
+      });
+    }
+    return register(name, config, ...rest);
+  };
 }
 
 function json(uri: URL, value: unknown) {
@@ -100,7 +141,8 @@ function registerResources(server: McpServer): void {
         uri,
         CHORD_DEFINITIONS.map((d) => ({
           name: d.name,
-          suffix: (d as { suffix?: string }).suffix,
+          suffix: d.suffix,
+          aliases: d.aliases,
           intervals: d.intervals,
         })),
       ),
@@ -139,16 +181,7 @@ function registerResources(server: McpServer): void {
       description: "Instrument presets and their open strings.",
       mimeType: "application/json",
     },
-    async (uri) =>
-      json(
-        uri,
-        Object.fromEntries(
-          Object.entries(FRETTED_TUNINGS).map(([name, t]) => [
-            name,
-            ((t as unknown as { strings: readonly unknown[] }).strings ?? []).map(String),
-          ]),
-        ),
-      ),
+    async (uri) => json(uri, Object.fromEntries(Object.entries(FRETTED_TUNINGS).map(([name, t]) => [name, t.strings]))),
   );
   server.registerResource(
     "grooves",

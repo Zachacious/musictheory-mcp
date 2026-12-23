@@ -2,6 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import {
   analyzeHarmony,
   detectKey,
+  formatTimeSignature,
   fromABC,
   fromMusicXML,
   GM_PROGRAM_NAMES,
@@ -16,21 +17,47 @@ import type { ServerIO } from "../server.js";
 
 type Stream = ReturnType<typeof midiToSequence>;
 
-/** Key, chord timeline, range, and size of a beat-timed stream. */
-export function summarizeStream(stream: Stream, maxSpans = 96) {
+/**
+ * Key, chord timeline, range, and size of a beat-timed stream.
+ *
+ * `key` comes from `analyzeHarmony`, which reads it from what the chords do
+ * (`detectProgressionKey`); forcing a pitch-count key here would bring back
+ * the dominant-key misreading (a I–vi–ii–V file read as G instead of C).
+ * `keyCandidates` are the pitch-count ranking over the whole stream, for
+ * comparison.
+ *
+ * With `windowed`, the chord timeline, cadences, and the chord-based key
+ * cover only the first `maxSpans` onsets, the part the result shows anyway.
+ * The remote server sets it so a very long file stays inside a Worker's CPU
+ * budget (analysis is linear, about 2 ms per 1,000 notes); the local server
+ * analyzes everything.
+ */
+export function summarizeStream(stream: Stream, { maxSpans = 96, windowed = false, respell = false } = {}) {
   if (!stream.length) return { notes: 0 };
+  // MIDI carries no spelling (every note arrives as a sharp), so a MIDI
+  // stream is read once for its key, respelled into it (Eb, not D#), and
+  // read again. Notation keeps the spelling it was written with.
+  if (respell) {
+    const key = analyzeHarmony(windowedPart(stream, maxSpans, windowed).analyzed).key;
+    return summarizeStream(
+      stream.map((e) => ({ ...e, pitch: key.respell(e.pitch) })),
+      { maxSpans, windowed },
+    );
+  }
   const pitches = stream.map((e) => e.pitch);
   const low = pitches.reduce((a, b) => (b.midi < a.midi ? b : a));
   const high = pitches.reduce((a, b) => (b.midi > a.midi ? b : a));
   const end = stream.reduce((m, e) => Math.max(m, e.start + e.duration), 0);
   const keys = detectKey(pitches).slice(0, 3);
-  const harmony = analyzeHarmony(stream);
+  const { analyzed, cutoff } = windowedPart(stream, maxSpans, windowed);
+  const harmony = analyzeHarmony(analyzed);
   return {
     notes: stream.length,
     beats: round(end, 2),
     range: { low: low.toString(), high: high.toString() },
     key: harmony.key.toString(),
     keyCandidates: keys.map((k) => ({ key: toKey(k.key).toString(), score: round(k.score, 3) })),
+    ...(cutoff === undefined ? {} : { harmonyAnalyzedToBeat: round(cutoff, 2) }),
     chords: harmony.timeline.slice(0, maxSpans).map((s) => ({
       start: round(s.start, 2),
       end: round(s.end, 2),
@@ -38,9 +65,26 @@ export function summarizeStream(stream: Stream, maxSpans = 96) {
       roman: s.roman,
       function: s.function?.kind ?? null,
     })),
-    chordsTruncated: harmony.timeline.length > maxSpans,
+    chordsTruncated: cutoff !== undefined || harmony.timeline.length > maxSpans,
     cadences: harmony.cadences,
   };
+}
+
+/** The first `maxSpans` onsets of a stream when windowed, else all of it. */
+function windowedPart(stream: Stream, maxSpans: number, windowed: boolean) {
+  const onsets = windowed ? [...new Set(stream.map((e) => e.start))].sort((a, b) => a - b) : [];
+  const cutoff = onsets.length > maxSpans ? onsets[maxSpans] : undefined;
+  return { analyzed: cutoff === undefined ? stream : stream.filter((e) => e.start < cutoff), cutoff };
+}
+
+/** Lyrics as one line of text, or null when there are none. */
+function lyricText(lyrics: readonly { readonly text: string }[]): string | null {
+  return (
+    lyrics
+      .slice(0, 256)
+      .map((l) => l.text)
+      .join(" ") || null
+  );
 }
 
 export function registerFileTools(server: McpServer, io: ServerIO): void {
@@ -78,27 +122,23 @@ export function registerFileTools(server: McpServer, io: ServerIO): void {
         sustain: true,
         ...(args.track !== undefined ? { track: args.track } : {}),
       });
-      const f = file as unknown as Record<string, unknown>;
+      const beat = (tick: number) => round(tick / file.ppq, 2);
       return ok({
         format: file.format,
         ppq: file.ppq,
-        tracks: file.tracks.map((t, i) => {
-          const tr = t as unknown as {
-            name?: string;
-            notes: unknown[];
-            programs?: { program: number; channel?: number }[];
-          };
-          return {
-            track: i,
-            name: tr.name ?? null,
-            notes: tr.notes.length,
-            instruments: (tr.programs ?? []).map((p) => GM_PROGRAM_NAMES[p.program] ?? p.program),
-          };
-        }),
+        tracks: file.tracks.map((t, i) => ({
+          track: i,
+          name: t.name ?? null,
+          notes: t.notes.length,
+          instruments: (t.programs ?? []).map((p) => GM_PROGRAM_NAMES[p.program] ?? p.program),
+        })),
         tempo: midiTempoMap(file).map((t) => ({ beat: round(t.beat, 2), bpm: round(t.bpm, 1) })),
-        timeSignatures: f.timeSignatureMap ?? null,
-        keySignatures: f.keySignatures ?? null,
-        analysis: summarizeStream(stream),
+        timeSignatures: (file.timeSignatureMap ?? []).map((m) => ({
+          beat: beat(m.tick),
+          timeSignature: formatTimeSignature(m.timeSignature),
+        })),
+        keySignatures: (file.keySignatures ?? []).map((k) => ({ beat: beat(k.tick), key: k.key })),
+        analysis: summarizeStream(stream, { windowed: !io.local, respell: true }),
       });
     }),
   );
@@ -119,45 +159,31 @@ export function registerFileTools(server: McpServer, io: ServerIO): void {
       const isXml = format ? format === "musicxml" : text.trimStart().startsWith("<");
       if (isXml) {
         const doc = fromMusicXML(text);
-        const d = doc as unknown as Record<string, unknown>;
         return ok({
           format: "musicxml",
-          title: d.title ?? null,
-          parts: doc.parts.map((p) => {
-            const part = p as unknown as {
-              name?: string;
-              stream: Stream;
-              harmony?: { chord: unknown; start?: number }[];
-              lyrics?: { text: string }[];
-            };
-            return {
-              name: part.name ?? null,
-              harmony: (part.harmony ?? []).slice(0, 128).map((h) => String(h.chord)),
-              lyrics:
-                (part.lyrics ?? [])
-                  .slice(0, 256)
-                  .map((l) => l.text)
-                  .join(" ") || null,
-              analysis: summarizeStream(part.stream),
-            };
-          }),
+          title: doc.title ?? null,
+          key: doc.key ? String(doc.key) : null,
+          meter: doc.timeSignature ? formatTimeSignature(doc.timeSignature) : null,
+          tempo: doc.tempo ?? null,
+          parts: doc.parts.map((part) => ({
+            name: part.name ?? null,
+            harmony: part.harmony.slice(0, 128).map((h) => String(h.chord)),
+            lyrics: lyricText(part.lyrics),
+            analysis: summarizeStream(part.stream, { windowed: !io.local }),
+          })),
         });
       }
       const tune = fromABC(text);
-      const t = tune as unknown as Record<string, unknown>;
       return ok({
         format: "abc",
-        title: (t.header as Record<string, unknown> | undefined)?.title ?? t.title ?? null,
-        key: tune.key ? String(tune.key) : null,
-        tempo: t.tempo ?? null,
-        voices: Array.isArray(t.voices) ? t.voices.length : 1,
-        harmony: (tune.harmony ?? []).slice(0, 128).map((h: { chord: unknown }) => String(h.chord)),
-        lyrics:
-          (tune.lyrics ?? [])
-            .slice(0, 256)
-            .map((l: { text: string }) => l.text)
-            .join(" ") || null,
-        analysis: summarizeStream(tune.stream as Stream),
+        title: tune.title ?? null,
+        key: tune.key ?? null,
+        meter: tune.meter ?? null,
+        tempo: tune.tempo ?? null,
+        voices: Math.max(1, tune.voices.length),
+        harmony: tune.harmony.slice(0, 128).map((h) => String(h.chord)),
+        lyrics: lyricText(tune.lyrics),
+        analysis: summarizeStream(tune.stream, { windowed: !io.local }),
       });
     }),
   );

@@ -12,7 +12,11 @@ import { LANDING } from "./landing.js";
 import { createServer, REMOTE } from "./server.js";
 import { VERSION } from "./version.js";
 
-const mcp = createMcpHandler(() => createServer(REMOTE), { route: "/mcp" });
+// Any Origin is accepted. The default allowlist (localhost and workers.dev)
+// guards local servers against DNS rebinding; this server is public, has no
+// auth or cookies, and keeps no state, so the check would only lock out
+// browser-based clients (web inspectors, in-browser assistants).
+const mcp = createMcpHandler(() => createServer(REMOTE), { route: "/mcp", allowedOriginHostnames: "*" });
 
 export default {
   async fetch(request: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {

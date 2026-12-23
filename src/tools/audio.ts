@@ -52,20 +52,19 @@ export function registerAudioTools(server: McpServer, io: ServerIO): void {
     },
     handle(async ({ path, analyses, startSeconds = 0, maxSeconds = 240 }) => {
       const wav = parseWav(await read(path));
-      const w = wav as unknown as { sampleRate: number; channels: Float32Array[] };
-      const mono = toMono(w.channels);
-      const from = Math.floor(startSeconds * w.sampleRate);
-      const to = Math.min(mono.length, from + Math.floor(maxSeconds * w.sampleRate));
-      const samples = resample(mono.subarray(from, to), w.sampleRate, RATE);
+      const mono = toMono(wav.channels);
+      const from = Math.floor(startSeconds * wav.sampleRate);
+      const to = Math.min(mono.length, from + Math.floor(maxSeconds * wav.sampleRate));
+      const samples = resample(mono.subarray(from, to), wav.sampleRate, RATE);
       const want = new Set(analyses ?? ["tempo", "key", "chords", "tuning"]);
       const out: Record<string, unknown> = {
         file: path,
-        sampleRate: w.sampleRate,
-        seconds: round(mono.length / w.sampleRate, 2),
+        sampleRate: wav.sampleRate,
+        seconds: round(mono.length / wav.sampleRate, 2),
         analyzedSeconds: round(samples.length / RATE, 2),
       };
       if (want.has("tempo")) {
-        const beats = trackBeats(samples, RATE) as unknown as { bpm: number; beats: number[] };
+        const beats = trackBeats(samples, RATE);
         out.tempo = {
           bpm: round(beats.bpm, 1),
           beats: beats.beats.slice(0, 512).map((b) => round(b + startSeconds, 3)),
@@ -79,18 +78,19 @@ export function registerAudioTools(server: McpServer, io: ServerIO): void {
       if (want.has("chords")) {
         out.chords = detectAudioChords(samples, RATE)
           .slice(0, 400)
-          .map((s) => {
-            const seg = s as unknown as { start: number; end: number; chord: unknown; symbol?: string };
-            return {
-              start: round(seg.start + startSeconds, 2),
-              end: round(seg.end + startSeconds, 2),
-              chord: seg.symbol ?? (seg.chord ? String(seg.chord) : "N.C."),
-            };
-          });
+          .map((s) => ({
+            start: round(s.start + startSeconds, 2),
+            end: round(s.end + startSeconds, 2),
+            chord: s.symbol,
+          }));
       }
       if (want.has("tuning")) {
-        const t = estimateTuning(samples, RATE) as unknown as { reference: number; cents: number };
-        out.tuning = { a4: round(t.reference, 2), centsFrom440: round(t.cents, 1) };
+        const t = estimateTuning(samples, RATE);
+        out.tuning = {
+          a4: round(t.referenceA4, 2),
+          centsFrom440: round(t.offset, 1),
+          confidence: round(t.confidence, 2),
+        };
       }
       if (want.has("structure")) {
         out.structure = analyzeStructure(samples, RATE);

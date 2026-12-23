@@ -3,7 +3,17 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { melody, parseMidi, sequenceToMidi, writeMidi } from "musictheoryjs";
+import {
+  bassline,
+  compChords,
+  Key,
+  melody,
+  mergeStreams,
+  parseMidi,
+  romanToChord,
+  sequenceToMidi,
+  writeMidi,
+} from "musictheoryjs";
 import pkg from "../package.json";
 import { toBase64 } from "../src/lib.js";
 import { createServer, REMOTE, type ServerIO } from "../src/server.js";
@@ -82,6 +92,25 @@ describe("server", () => {
     const result = await callRaw("chord_info", { symbols: ["Cno7"] });
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toContain("no 7th");
+  });
+
+  test("tool schemas are converted once and stay correct", async () => {
+    const schemaOf = async (c: Client, name: string) =>
+      (await c.listTools()).tools.find((t) => t.name === name)?.inputSchema as Json;
+    // A second remote server lists exactly what the first did.
+    const again = await connect();
+    expect((await again.listTools()).tools).toEqual((await client.listTools()).tools);
+    // Remote and local schemas are cached apart: only local takes a path.
+    const local = await connect({ local: true, readFile: async () => new Uint8Array() });
+    expect((await schemaOf(client, "analyze_midi")).properties.path).toBeUndefined();
+    expect((await schemaOf(local, "analyze_midi")).properties.path).toBeDefined();
+    // Validation still runs through Zod.
+    const bad = await callRaw("chord_info", { symbols: [] });
+    expect(bad.isError).toBe(true);
+    // The cached listing is cheap.
+    const t0 = performance.now();
+    await again.listTools();
+    expect(performance.now() - t0).toBeLessThan(8);
   });
 
   test("resources and prompts are listed and readable", async () => {
@@ -217,6 +246,22 @@ describe("scales and keys", () => {
     expect((await call("detect_key", { notes: ["C4", "E4", "G4", "F4", "D4", "B3"] })).best).toBe("C major");
     expect((await call("detect_key", { chords: ["Am", "Dm", "E7", "Am"] })).best).toBe("A minor");
   });
+
+  test("detect_key reads chords by function, not by pooled notes", async () => {
+    // Pooling the chord tones calls both of these G major.
+    for (const chords of [
+      ["Cmaj7", "A7", "Dm7", "G7"],
+      ["C", "D7", "G", "C"],
+    ]) {
+      const r = await call("detect_key", { chords });
+      expect(r.best).toBe("C major");
+      expect(r.method).toBe("chord functions");
+    }
+    const both = await call("detect_key", { chords: ["C", "D7", "G", "C"], notes: ["G4", "A4", "B4", "D5"] });
+    expect(both.best).toBe("C major");
+    expect(both.fromNotes[0].key).toBe("G major");
+    expect((await call("detect_key", { notes: ["C4", "E4", "G4"] })).method).toBe("pitch profile");
+  });
 });
 
 describe("harmony", () => {
@@ -233,6 +278,16 @@ describe("harmony", () => {
     expect(r.key).toBe("G major");
     expect(r.keyGiven).toBe(false);
     expect(r.nashville).toBe("1 5 6m 4");
+  });
+
+  test("analyze_progression ranks key candidates and skips no-chord slots", async () => {
+    const r = await call("analyze_progression", { chords: "N.C. | C | nc | D7 | G | C" });
+    expect(r.key).toBe("C major");
+    expect(r.keyCandidates[0].key).toBe("C major");
+    expect(r.keyCandidates).toHaveLength(3);
+    expect(r.chords.map((c: Json) => c.roman)).toEqual([null, "I", null, "V7/V", "V", "I"]);
+    const given = await call("analyze_progression", { chords: "C | G", key: "C major" });
+    expect(given.keyCandidates).toBeUndefined();
   });
 
   test("build_progression from numerals, presets, and Nashville numbers", async () => {
@@ -331,6 +386,10 @@ describe("composition and files", () => {
     const read = await call("read_notation", { text: xml });
     expect(read.format).toBe("musicxml");
     expect(read.parts[0].harmony).toEqual(["G", "D/F#"]);
+    expect(read.title).toBe("Test");
+    expect(read.key).toBe("G major");
+    expect(read.meter).toBe("4/4");
+    expect(read.parts[0].lyrics).toBe("la");
   });
 
   test("write_notation writes ABC that reads back", async () => {
@@ -344,6 +403,17 @@ describe("composition and files", () => {
     expect(read.analysis.notes).toBe(3);
   });
 
+  test("read_notation reports an ABC tune's header", async () => {
+    const r = await call("read_notation", {
+      text: 'X:1\nT:Waltz\nM:3/4\nQ:1/4=96\nK:D\n"D"DFA|"A7"GEC|"D"D3|',
+    });
+    expect(r.title).toBe("Waltz");
+    expect(r.meter).toBe("3/4");
+    expect(r.tempo).toBe(96);
+    expect(r.key).toContain("D");
+    expect(r.harmony).toEqual(["D", "A7", "D"]);
+  });
+
   test("analyze_midi reads tracks, tempo, key, and chords", async () => {
     const stream = melody(
       ["C4", "E4", "G4", "C5", "F4", "A4", "C5", "F5", "G4", "B4", "D5", "G5", "C4", "E4", "G4", "C5"],
@@ -355,6 +425,23 @@ describe("composition and files", () => {
     expect(r.tempo[0].bpm).toBe(90);
     expect(r.analysis.key).toBe("C major");
     expect(r.analysis.chords.length).toBeGreaterThan(0);
+  });
+
+  test("long pieces: the remote server windows the chord analysis and stays fast", async () => {
+    // 4,000 notes. Unwindowed, analyzeHarmony takes ~300 ms on this.
+    const text = `X:1\nK:G\n${"GABc dBGA|".repeat(500)}`;
+    const t = performance.now();
+    const r = await call("read_notation", { text });
+    expect(performance.now() - t).toBeLessThan(250);
+    expect(r.analysis.notes).toBe(4000);
+    expect(r.analysis.key).toBe("G major");
+    expect(r.analysis.chords).toHaveLength(96);
+    expect(r.analysis.chordsTruncated).toBe(true);
+    expect(r.analysis.harmonyAnalyzedToBeat).toBeGreaterThan(0);
+    // Short pieces are analyzed whole, with no window marker.
+    const short = await call("read_notation", { text: "X:1\nK:C\nCEGc|" });
+    expect(short.analysis.harmonyAnalyzedToBeat).toBeUndefined();
+    expect(short.analysis.chordsTruncated).toBe(false);
   });
 });
 
@@ -439,7 +526,7 @@ describe("local server", () => {
     expect(rendered.isError).toBeFalsy();
     const analyzed = (await local.callTool({
       name: "analyze_audio",
-      arguments: { path: wavPath, analyses: ["key", "chords", "tempo"] },
+      arguments: { path: wavPath, analyses: ["key", "chords", "tempo", "tuning"] },
     })) as Json;
     expect(analyzed.isError).toBeFalsy();
     const keys = analyzed.structuredContent.key.map((k: Json) => k.key);
@@ -447,12 +534,27 @@ describe("local server", () => {
     const chords = analyzed.structuredContent.chords.map((c: Json) => c.chord);
     expect(chords).toContain("C");
     expect(chords).toContain("F");
+    // The built-in synth plays at A = 440.
+    expect(analyzed.structuredContent.tuning.a4).toBeCloseTo(440, 0);
+    expect(Math.abs(analyzed.structuredContent.tuning.centsFrom440)).toBeLessThan(5);
   }, 60000);
 
-  // MusicTheoryJS 3.3.0's trackBeats drops beats in the first and last ~2 s of
-  // a recording, and detectAudioChords only labels spans between beats, so the
-  // opening C and closing G of this render go missing. Fix in the library.
-  test.todo("analyze_audio finds the first and last chords of a recording");
+  // Before MusicTheoryJS 3.4.0, trackBeats dropped beats near the edges of a
+  // recording, so the opening C and closing G of this render went missing.
+  test("analyze_audio finds the first and last chords of a recording", async () => {
+    const wavPath = join(dir, "edges.wav");
+    await local.callTool({
+      name: "render_audio",
+      arguments: { outputPath: wavPath, chords: "C | C | F | G", bpm: 120 },
+    });
+    const analyzed = (await local.callTool({
+      name: "analyze_audio",
+      arguments: { path: wavPath, analyses: ["chords"] },
+    })) as Json;
+    const chords = analyzed.structuredContent.chords.map((c: Json) => c.chord).filter((c: string) => c !== "N.C.");
+    expect(chords[0]).toBe("C");
+    expect(chords.at(-1)).toBe("G");
+  }, 60000);
 });
 
 describe("chart key detection", () => {
@@ -474,4 +576,20 @@ describe("chart key detection", () => {
       expect((await call("analyze_progression", { chords: chart })).key).toBe(expected);
     });
   }
+});
+
+describe("file analysis reads the key from the chords", () => {
+  test("analyze_midi names I–vi–ii–V in its own key, not the dominant", async () => {
+    for (const tonic of ["C", "Eb", "A", "Bb"]) {
+      const key = Key.from(`${tonic} major`);
+      const chords = ["I", "vi", "ii", "V", "I", "vi", "ii", "V"].map((r) => romanToChord(r, key));
+      const stream = mergeStreams(
+        compChords(chords, { beatsPerChord: 4 }),
+        bassline(chords, { style: "roots", beatsPerChord: 4 }),
+      );
+      const r = await call("analyze_midi", { base64: toBase64(writeMidi(sequenceToMidi(stream, { bpm: 100 }))) });
+      expect(r.analysis.key).toBe(key.toString());
+      expect(r.analysis.chords.slice(0, 4).map((c: Json) => c.roman)).toEqual(["I", "vi", "ii", "V"]);
+    }
+  });
 });

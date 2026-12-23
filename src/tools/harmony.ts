@@ -4,7 +4,7 @@ import {
   COMMON_PROGRESSIONS,
   chordFunction,
   detectCadences,
-  detectKey,
+  detectProgressionKey,
   formatNashville,
   parseNashville,
   parseProgression,
@@ -21,58 +21,19 @@ const chartInput = z
   .describe('A chord chart like "Dm7 | G7 | Cmaj7" or a list of symbols; "N.C." for no chord');
 
 /**
- * The key to read a chart in: the one given, or the best fit. Pooling chord
- * tones misleads (secondary dominants add accidentals), so each candidate key
- * is scored by how its chords function in it: diatonic chords count fully,
- * secondary dominants and borrowed chords partly, and a chart that starts or
- * ends on the tonic chord earns a bonus.
+ * Keys for a chart, best first, read from what the chords do in each key
+ * (MusicTheoryJS `detectProgressionKey`). Pooling chord tones instead
+ * misleads: secondary dominants add accidentals, and I–vi–ii–V reads as its
+ * dominant key.
  */
-export function chartKey(tokens: readonly string[], given?: string) {
-  if (given) return toKey(given);
-  const chords = tokens.filter((t) => t !== "N.C.").map((t) => Chord.from(t));
-  if (!chords.length) throw new RangeError("the chart has no chords");
-  const tones = chords.flatMap((c) => c.noteNames());
-  const candidates = new Map<string, ReturnType<typeof toKey>>();
-  for (const estimate of detectKey(tones).slice(0, 8)) {
-    const k = toKey(estimate.key);
-    candidates.set(k.toString(), k);
-  }
-  for (const c of [chords[0], chords[chords.length - 1]]) {
-    if (!c) continue;
-    const tonic = c.root.toString().replace(/-?\d+$/, "");
-    const mode = c.quality?.startsWith("min") ? "minor" : "major";
-    const k = toKey(`${tonic} ${mode}`);
-    candidates.set(k.toString(), k);
-  }
-  const weight: Record<string, number> = {
-    diatonic: 1,
-    "secondary-dominant": 0.5,
-    "secondary-leading-tone": 0.5,
-    "tritone-substitute": 0.4,
-    borrowed: 0.4,
-    neapolitan: 0.4,
-    "augmented-sixth": 0.4,
-  };
-  let best: { key: ReturnType<typeof toKey>; score: number } | undefined;
-  for (const k of candidates.values()) {
-    let score = 0;
-    chords.forEach((c, i) => {
-      const next = chords[i + 1];
-      const fn = chordFunction(c, k, next ? { next } : {});
-      score += weight[fn.kind] ?? 0;
-    });
-    const isTonic = (c: Chord | undefined) =>
-      c !== undefined &&
-      c.root.pitchClass === k.tonic.pitchClass &&
-      c.quality?.startsWith("min") === (k.mode === "minor");
-    // Songs often loop, so starting on the tonic counts as much as ending on it.
-    if (isTonic(chords[chords.length - 1])) score += 0.75;
-    if (isTonic(chords[0])) score += 0.75;
-    if (!best || score > best.score) best = { key: k, score };
-  }
-  if (!best) throw new RangeError("could not detect a key; pass one");
-  return best.key;
+export function chartKeys(tokens: readonly string[], limit = 3) {
+  if (!tokens.some((t) => !NO_CHORD.test(t))) throw new RangeError("the chart has no chords");
+  return detectProgressionKey(tokens)
+    .slice(0, limit)
+    .map((e) => ({ key: toKey(e.key), score: round(e.score, 3) }));
 }
+
+const NO_CHORD = /^n\.?c\.?$/i;
 
 export function registerHarmonyTools(server: McpServer): void {
   server.registerTool(
@@ -89,12 +50,13 @@ export function registerHarmonyTools(server: McpServer): void {
     },
     handle(({ chords, key }) => {
       const tokens = chartTokens(chords);
-      const k = chartKey(tokens, key);
+      const candidates = key ? [] : chartKeys(tokens);
+      const k = key ? toKey(key) : (candidates[0]?.key ?? toKey("C major"));
       const steps = parseProgression(k, tokens);
-      const sounding = tokens.filter((t) => t !== "N.C.");
+      const sounding = tokens.filter((t) => !NO_CHORD.test(t));
       const analyzed = steps.map((step, i) => {
         if (!step.chord) return { chord: step.input, roman: null, function: null, explanation: "no chord" };
-        const next = tokens.slice(i + 1).find((t) => t !== "N.C.");
+        const next = tokens.slice(i + 1).find((t) => !NO_CHORD.test(t));
         const fn = chordFunction(step.chord, k, next ? { next } : {});
         return {
           chord: step.input,
@@ -111,6 +73,7 @@ export function registerHarmonyTools(server: McpServer): void {
       return ok({
         key: k.toString(),
         keyGiven: Boolean(key),
+        ...(key ? {} : { keyCandidates: candidates.map((c) => ({ key: c.key.toString(), score: c.score })) }),
         chords: analyzed,
         cadences,
         nashville: safe(() => formatNashville(sounding, k)),

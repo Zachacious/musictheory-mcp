@@ -43,28 +43,56 @@ Status key: [x] done, [ ] to do.
       Worker build. Releases use changesets, with npm trusted publishing and
       a Worker deploy on each release.
 
-## Phase 2: Library fixes (MusicTheoryJS 3.3.1)
+## Phase 2: Library fixes (MusicTheoryJS 3.4.0)
 
-Found while building the server. They are library bugs, so they get fixed
-there, and the server picks them up through its `^3.3.0` dependency.
+Found while building the server. They were library bugs, so they were fixed
+there, in the 3.4.0 release. The server needs `^3.4.0`: it uses
+`detectProgressionKey`, which 3.3.0 doesn't have.
 
-- [ ] **`trackBeats` drops beats at the edges of a recording.** On an
-      8-second clip it returns beats only from 2 s to 6 s. `detectAudioChords`
-      only labels the spans between beats, so the first and last chords go
-      missing. The server has a `test.todo` for this.
-- [ ] **`chordFunction` labels a minor sixth chord `iv6`.** In Roman
-      numeral analysis `iv6` means a first-inversion iv chord, and
-      `chordToRoman` already prints `ivm6` for the same chord. Make the two
-      agree.
-- [ ] **`chordShapes` and `suggestCapo` speed.** Shapes take 1–13 ms per
-      chord and a four-chord capo search about 40 ms. That's the slowest part
-      of the library and the most likely to exceed the free plan's 10 ms CPU
-      limit. Aim for under 1 ms per chord.
-- [ ] Consider moving the server's chart key detection into the library
-      (`detectProgressionKey`), since every analysis app needs it.
+- [x] **`trackBeats` dropped beats at the edges of a recording**, so
+      `detectAudioChords` lost the first and last chords. The server's
+      `test.todo` is now a real test.
+- [x] **`chordFunction` labelled a minor sixth chord `iv6`**, which in
+      Roman numeral analysis means a first-inversion iv. It now agrees with
+      `chordToRoman` (`ivm6`).
+- [x] **`chordShapes` and `suggestCapo` speed**: about 3.5× and 4× faster.
+- [x] **`analyzeHarmony` was quadratic**: 8,000 notes took about 850 ms;
+      they now take about 15 ms. The remote server still windows the chord
+      timeline (`summarizeStream` in `src/tools/files.ts`), because 15 ms is
+      more than a Free-plan request gets.
+- [x] **Chart key detection moved into the library** as
+      `detectProgressionKey`. `analyze_progression` and `detect_key` use it.
+      `detect_key` used to pool chord tones, which reads `C D7 G C` as G
+      major.
+- [x] `detectProgressionKey` skips `"N.C."` the way `parseProgression` does,
+      instead of throwing.
+
+### After 3.4.0 is published
+
+1. `bun add musictheoryjs@^3.4.0` (updates `package.json` and `bun.lock`).
+2. `bun run lint && bun run typecheck && bun test && bun run fuzz`.
+3. Ship the server (DEPLOY.md). Until then, CI fails at typecheck: the
+   code imports `detectProgressionKey`, which the 3.3.0 in the lockfile
+   doesn't have.
 
 ## Phase 3: Hardening
 
+- [x] Fuzz sweep (`bun run fuzz`, in CI): 3,685 hostile calls across every
+      tool, with no throws, no hangs, and nothing over 50 ms.
+- [x] Worker HTTP tests (`test/worker.test.ts`): routing, health, landing
+      page, and MCP over HTTP with and without a browser `Origin`.
+- [x] Fixed: the hosted server rejected every browser-origin request (the
+      SDK's localhost-only DNS-rebinding guard). It now allows any origin.
+- [x] Fixed: long MIDI and notation files took seconds of CPU on the remote
+      server. Chord analysis is now windowed there.
+- [x] Fixed: `analyze_audio` reported its tuning as null (it read fields
+      `estimateTuning` doesn't have), and `read_notation` left out the meter,
+      plus the key and tempo for MusicXML. The casts that hid these are gone,
+      so the library's types now check every field the server reads.
+- [x] `tools/list` cost about 10 ms per request, because the SDK converts
+      every Zod schema to JSON Schema each time. The conversions are now
+      cached per isolate (`memoizeToolSchemas` in `src/server.ts`), so it
+      costs about 1.6 ms. Building the server costs about 2 ms more.
 - [ ] Test in real clients: Claude Code, Claude Desktop, claude.ai custom
       connectors, Cursor, VS Code and Windsurf, both hosted and local. Check
       that the embedded MIDI and MusicXML resources come through usefully in
@@ -72,8 +100,8 @@ there, and the server picks them up through its `^3.3.0` dependency.
 - [ ] **Tool-choice evals.** Write about 40 realistic questions ("what
       scale do I solo with over Am7 D7?") and check that a model picks the
       right tool and arguments. Tighten tool descriptions where it doesn't.
-- [ ] Rate limiting on the Worker, using the Workers Rate Limiting binding
-      or a WAF rule, so one client can't use up the free daily requests.
+- [ ] Rate limiting: the zone's one free WAF rate-limiting rule
+      (DEPLOY.md §1b).
 - [ ] Production CPU check: run the smoke test against production, read the
       CPU times in Workers metrics, and confirm no tool regularly goes over
       10 ms. If one does, cap its input lower on the remote server or move
@@ -84,12 +112,12 @@ there, and the server picks them up through its `^3.3.0` dependency.
 
 ## Phase 4: Docs
 
-- [ ] A guide page at **musictheoryjs.com/guides/mcp/**: setup for each
+- [x] A guide page at **musictheoryjs.com/guides/mcp/**: setup for each
       client, the tool list, example conversations and privacy notes.
       `package.json`, the landing page and the server info already link
       there.
-- [ ] Link the MCP from the library README, the docs landing page and the
-      Agent Skill.
+- [x] Link the MCP from the library README, the docs landing page and the
+      AI assistants guide. (Not yet: the Agent Skill.)
 - [ ] A short demo: one GIF or video of an assistant writing a backing
       track and tab.
 
