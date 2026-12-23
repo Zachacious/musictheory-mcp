@@ -47,14 +47,23 @@ jobs:
           title: "chore: version packages"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Find the Cloudflare account
+        id: cf
+        if: steps.changesets.outputs.published == 'true'
+        env:
+          TOKEN: ${{ secrets.MUSICTHEORYJS_MCP_CF_TOKEN }}
+        run: |
+          id=$(curl -sf "https://api.cloudflare.com/client/v4/zones?name=musictheoryjs.com" -H "Authorization: Bearer $TOKEN" | jq -r ".result[0].account.id // empty")
+          [ -n "$id" ] || { echo "::error::MUSICTHEORYJS_MCP_CF_TOKEN cannot read the musictheoryjs.com zone"; exit 1; }
+          echo "account_id=$id" >> "$GITHUB_OUTPUT"
       # The Worker ships with each published version, so the hosted server and
       # the npm package never disagree.
       - name: Deploy the Worker
         if: steps.changesets.outputs.published == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          apiToken: ${{ secrets.MUSICTHEORYJS_MCP_CF_TOKEN }}
+          accountId: ${{ steps.cf.outputs.account_id }}
           packageManager: bun
 
   # List the new version in the MCP Registry once it's on npm.

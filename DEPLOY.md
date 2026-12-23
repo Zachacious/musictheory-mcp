@@ -27,11 +27,12 @@ then add two permissions:
 - Zone → **Bot Management** → Edit (to turn off Bot Fight Mode)
 - Zone → **Zone WAF** → Edit (for the rate-limiting rule)
 
-Create the token and store it as a repo secret. `gh` prompts for the value,
+Create the token and store it as the repo secret `MUSICTHEORYJS_MCP_CF_TOKEN`
+(named for this project, since the account has other Cloudflare tokens). `gh` prompts for the value,
 so it never lands in your shell history:
 
 ```sh
-gh secret set CLOUDFLARE_API_TOKEN -R Zachacious/musictheory-mcp
+gh secret set MUSICTHEORYJS_MCP_CF_TOKEN -R Zachacious/musictheory-mcp
 ```
 
 ### 2. Cloudflare setup (automatic)
@@ -51,8 +52,8 @@ It's safe to re-run. It:
   warns instead.
 - smoke-tests production, including a request with a browser `Origin`.
 
-Its summary prints the account ID. Store that as `CLOUDFLARE_ACCOUNT_ID`,
-which release deploys use. It isn't secret.
+The workflows look up the account ID from the zone, so no account secret is
+needed.
 
 Some MCP clients connect from their vendor's servers, where many users share a
 few IPs. If **Security → Analytics → Events** shows `mcp.musictheoryjs.com`
@@ -62,7 +63,10 @@ should leave MCP traffic alone, but check the same page after launch.
 ### 3. First npm publish (you)
 
 npm trusted publishing can only be set up for a package that already exists,
-so the first version goes out from your machine. Run:
+so the name has to exist first. Either reserve it on npmjs.com and add
+`release.yml` as its trusted publisher there (npm creates a `0.0.0-stage`
+placeholder, and the Release workflow publishes the real first version), or
+run:
 
 ```sh
 bash scripts/first-publish.sh

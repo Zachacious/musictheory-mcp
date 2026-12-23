@@ -15,8 +15,16 @@ jobs:
           bun-version: latest
       - run: bun install --frozen-lockfile
       - run: bun test
+      - name: Find the Cloudflare account
+        id: cf
+        env:
+          TOKEN: ${{ secrets.MUSICTHEORYJS_MCP_CF_TOKEN }}
+        run: |
+          id=$(curl -sf "https://api.cloudflare.com/client/v4/zones?name=musictheoryjs.com" -H "Authorization: Bearer $TOKEN" | jq -r ".result[0].account.id // empty")
+          [ -n "$id" ] || { echo "::error::MUSICTHEORYJS_MCP_CF_TOKEN cannot read the musictheoryjs.com zone"; exit 1; }
+          echo "account_id=$id" >> "$GITHUB_OUTPUT"
       - uses: cloudflare/wrangler-action@v3
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          apiToken: ${{ secrets.MUSICTHEORYJS_MCP_CF_TOKEN }}
+          accountId: ${{ steps.cf.outputs.account_id }}
           packageManager: bun

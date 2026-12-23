@@ -2,7 +2,7 @@
 # deploys the Worker to mcp.musictheoryjs.com, turns off Bot Fight Mode (it
 # challenges MCP clients and can't be skipped per hostname on the Free plan),
 # adds the zone's one free rate-limiting rule for the MCP host, and smoke-tests
-# production. Needs the CLOUDFLARE_API_TOKEN secret (DEPLOY.md §1).
+# production. Needs the MUSICTHEORYJS_MCP_CF_TOKEN secret (DEPLOY.md §1).
 name: Cloudflare setup
 
 on:
@@ -20,7 +20,7 @@ jobs:
   setup:
     runs-on: ubuntu-latest
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.MUSICTHEORYJS_MCP_CF_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -32,7 +32,7 @@ jobs:
         id: zone
         run: |
           set -euo pipefail
-          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::CLOUDFLARE_API_TOKEN secret is not set"; exit 1; }
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::MUSICTHEORYJS_MCP_CF_TOKEN secret is not set"; exit 1; }
           curl -sf "$CF/user/tokens/verify" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" | jq -e '.success' >/dev/null \
             || { echo "::error::The API token is invalid or expired"; exit 1; }
           zones=$(curl -sf "$CF/zones?name=$ZONE" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
@@ -46,7 +46,7 @@ jobs:
       - name: Deploy the Worker
         uses: cloudflare/wrangler-action@v3
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          apiToken: ${{ secrets.MUSICTHEORYJS_MCP_CF_TOKEN }}
           accountId: ${{ steps.zone.outputs.account_id }}
           packageManager: bun
 
@@ -118,5 +118,4 @@ jobs:
           {
             echo "### Cloudflare setup done"
             echo "- Worker: https://$HOST/mcp"
-            echo "- Account ID (set it as the CLOUDFLARE_ACCOUNT_ID secret): \`${{ steps.zone.outputs.account_id }}\`"
           } >> "$GITHUB_STEP_SUMMARY"
