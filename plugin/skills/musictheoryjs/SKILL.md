@@ -1,6 +1,6 @@
 ---
 name: musictheoryjs
-description: Write correct JavaScript/TypeScript using the musictheoryjs npm package (v3) — notes, intervals, scales, chords and slash chords, chord recognition, keys, Roman numerals, Nashville numbers, progressions, harmonic function, voice leading, rhythm, sequencing, MIDI files, ABC/MusicXML notation and lead sheets, guitar/bass/ukulele chord shapes and tab, microtonal tunings, and audio analysis (beats, chords, key, tuning, melody). Use whenever code imports musictheoryjs, when adding music-theory features to a project that has it installed, or when debugging code that uses it.
+description: Write correct JavaScript/TypeScript using the musictheoryjs package (v3) — notes, intervals, scales, chords and slash chords, chord recognition, keys, Roman numerals, Nashville numbers, progressions, harmonic function, voice leading, rhythm, sequencing, MIDI files, ABC/MusicXML notation and lead sheets, guitar/bass/ukulele chord shapes and tab, microtonal tunings, and audio analysis (beats, chords, key, tuning, melody). Use whenever code imports musictheoryjs, when adding music-theory features to a project that uses it, or when debugging code that uses it.
 ---
 
 # MusicTheoryJS v3
@@ -9,10 +9,9 @@ musictheoryjs is a zero-dependency music theory library. This file covers
 v3.x, which is a ground-up rewrite: it is **not compatible with v2, and not
 compatible with whatever version your training data remembers**. Trust this
 file over memory. Every `// =>` comment below is asserted in the library's CI
-on every commit, so what this file claims is what the installed code does.
+on every commit, so what this file claims is what the code does.
 
-Full docs: https://musictheoryjs.com (also machine-readable at
-https://musictheoryjs.com/llms.txt and /llms-full.txt).
+The full docs and API reference are on the MusicTheoryJS website.
 
 ## The model in five facts
 
@@ -527,7 +526,7 @@ scales; `registerTuning` for tunings.
 
 ## When something is missing
 
-The full API reference is at https://musictheoryjs.com/api/ and every guide
-is in one fetch at https://musictheoryjs.com/llms-full.txt. If a name you
+The full API reference and every guide are on the MusicTheoryJS website. If a
+name you
 expect doesn't exist, check the traps list above before inventing one — and
-prefer reading the installed package's `.d.ts` files over guessing.
+prefer reading the package's `.d.ts` files over guessing.

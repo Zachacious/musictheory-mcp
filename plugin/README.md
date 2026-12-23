@@ -2,7 +2,7 @@
 
 This plugin gives Claude real music theory. It bundles two things:
 
-- **The MusicTheoryJS MCP server**, hosted at `https://mcp.musictheoryjs.com/mcp`.
+- **The MusicTheoryJS MCP server**, hosted at https://mcp.musictheoryjs.com/mcp.
   Claude calls its 25 tools to name chords from notes, spell chords and
   scales, analyze progressions (key, Roman numerals, secondary and borrowed
   chords, cadences), find guitar, bass, and ukulele shapes and capo
@@ -11,33 +11,23 @@ This plugin gives Claude real music theory. It bundles two things:
   [MusicTheoryJS](https://musictheoryjs.com) library, so chords come out
   spelled the way a musician writes them.
 - **The `musictheoryjs` Agent Skill**, a reference for writing code with the
-  `musictheoryjs` npm package (v3). When you ask Claude to build something
-  with the library, the skill keeps it on the current API instead of the old
-  v2 one most models remember.
+  MusicTheoryJS library (v3). When you ask Claude to build something with
+  the library, the skill keeps it on the current API instead of the old v2
+  one most models remember.
 
-## Install
-
-In claude.ai, Claude Desktop, or Cowork, install the plugin from Claude's
-directory. In Claude Code:
-
-```
-/plugin marketplace add Zachacious/musictheory-mcp
-/plugin install musictheoryjs@musictheoryjs
-```
-
-There's no account, sign-in, or key. If you already added the MusicTheoryJS
+There's no account, sign-in, or key. If you already use the MusicTheoryJS
 connector, the plugin points at the same server, so you see one set of
 tools.
 
 ## What it runs, sends, and fetches
 
-- The plugin contains no code that runs on your machine: a manifest, an MCP
-  server declaration (`.mcp.json`), one skill (`skills/musictheoryjs/SKILL.md`,
-  plain Markdown), and an icon.
+- Nothing in the plugin runs on your machine. It holds a manifest, a
+  declaration of the hosted MCP server, one skill written in plain Markdown,
+  and an icon.
 - When Claude calls a tool, it sends that tool's arguments (for example the
-  notes or chord chart you asked about) to `https://mcp.musictheoryjs.com/mcp`
-  over HTTPS, and gets the answer back. Nothing else is sent, and nothing is
-  fetched from anywhere else.
+  notes or chord chart you asked about) to the hosted server over HTTPS and
+  gets the answer back. Nothing else is sent, and nothing is fetched from
+  anywhere else.
 - The server stores nothing you send. Cloudflare, which hosts it, logs each
   request's URL, headers (including your IP address), and status for up to
   7 days, but never request bodies, where tool arguments travel. Details:
@@ -47,8 +37,8 @@ tools.
 
 - Guide: https://musictheoryjs.com/guides/mcp/
 - Server source: https://github.com/Zachacious/musictheory-mcp
-- Library: https://musictheoryjs.com and https://www.npmjs.com/package/musictheoryjs
+- Library: https://musictheoryjs.com
 - Issues and support: https://github.com/Zachacious/musictheory-mcp/issues
 
-The skill is copied from the `musictheoryjs` npm package, where every code
-example in it is tested in CI. The plugin is MIT licensed.
+The skill comes from the MusicTheoryJS library, where every code example in
+it is tested on every commit. The plugin is MIT licensed.
