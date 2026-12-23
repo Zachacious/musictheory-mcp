@@ -1,7 +1,7 @@
 {
   "name": "musictheoryjs",
   "displayName": "MusicTheoryJS",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Music theory for Claude: the MusicTheoryJS MCP server (chord names, harmony analysis, guitar shapes and tab, MIDI backing tracks, sheet music) plus an Agent Skill that teaches Claude to write correct code with the musictheoryjs library.",
   "author": {
     "name": "Zach Moore",

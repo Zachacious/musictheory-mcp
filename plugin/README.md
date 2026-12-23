@@ -35,6 +35,8 @@ tools.
 
 ## Links
 
+- This plugin in Claude's directory: https://claude.ai/customize/plugins/id/dd7c300b-e70e-4946-8f0c-0c1fc2386507%40anthropic-plugin-directory
+- The MusicTheoryJS connector (the server alone): https://claude.ai/plugins/id/plugin_016chf1UEty2RfEyFDcjR25C
 - Guide: https://musictheoryjs.com/guides/mcp/
 - Server source: https://github.com/Zachacious/musictheory-mcp
 - Library: https://musictheoryjs.com
