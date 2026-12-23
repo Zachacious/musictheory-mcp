@@ -1,5 +1,13 @@
 # Claude plugin directory submission
 
+**Status: submitted** (December 2026), listing:
+https://claude.ai/customize/plugins/id/dd7c300b-e70e-4946-8f0c-0c1fc2386507%40anthropic-plugin-directory
+
+Once it's live, add the listing link to `plugin/README.md` (and bump the
+plugin `version`), and connect the Claude GitHub App on the plugin's page so
+pushes reach the directory in minutes. Don't push changes to `plugin/` while
+the first version is in review.
+
 For the `plugin/` folder in this repo. Submit at
 https://claude.ai/directory/manage → **Submit new** → **Plugin bundle**.
 

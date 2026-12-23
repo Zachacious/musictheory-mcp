@@ -91,9 +91,10 @@ claude mcp add --transport http musictheory https://mcp.musictheoryjs.com/mcp
 claude mcp add musictheory -- npx -y musictheoryjs-mcp
 ```
 
-Or install the plugin, which adds the hosted server together with the
-`musictheoryjs` Agent Skill (a reference that keeps Claude on the library's
-current API when it writes code with it):
+Or install the [MusicTheoryJS plugin](https://claude.ai/customize/plugins/id/dd7c300b-e70e-4946-8f0c-0c1fc2386507%40anthropic-plugin-directory)
+from Claude's plugin directory, which adds the hosted server together with
+the `musictheoryjs` Agent Skill (a reference that keeps Claude on the
+library's current API when it writes code with it). From Claude Code:
 
 ```
 /plugin marketplace add Zachacious/musictheory-mcp
