@@ -266,8 +266,10 @@ read and write any file your user account can, but only when the assistant
 calls a tool with a path. Most clients ask you to approve tool calls, so you
 see each path before it's used. Theory tools never touch the file system.
 
-The source is all here. Please report security problems privately to the
-maintainer rather than in a public issue.
+The source is all here. Please report security problems privately, through
+the repository's
+[Security tab](https://github.com/Zachacious/musictheory-mcp/security/advisories/new),
+rather than in a public issue.
 
 ## Troubleshooting
 
