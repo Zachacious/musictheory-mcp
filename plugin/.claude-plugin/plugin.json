@@ -11,7 +11,7 @@
   "repository": "https://github.com/Zachacious/musictheory-mcp",
   "license": "MIT",
   "keywords": ["music", "music-theory", "chords", "scales", "harmony", "guitar", "midi", "musicxml", "mcp", "musictheoryjs"],
-  "icon": "./icon.png",
+  "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://musictheoryjs.com/guides/mcp/",
   "supportUrl": "https://github.com/Zachacious/musictheory-mcp/issues",
   "privacyPolicyUrl": "https://musictheoryjs.com/privacy/"
