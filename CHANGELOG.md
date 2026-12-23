@@ -1,5 +1,14 @@
 # musictheoryjs-mcp
 
+## 0.1.3
+
+### Patch Changes
+
+- 7a81bf4: The server's landing page and README link the new privacy policy at
+  https://musictheoryjs.com/privacy/, and the README now says exactly what
+  Cloudflare logs (request URL, headers including IP address, and status, for
+  up to 7 days; never request bodies, where tool arguments travel).
+
 ## 0.1.2
 
 ### Patch Changes
