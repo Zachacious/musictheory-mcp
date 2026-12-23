@@ -4,15 +4,25 @@
   "title": "MusicTheoryJS",
   "description": "Music theory for AI assistants: chords, scales, harmony analysis, guitar tab, MIDI and notation.",
   "websiteUrl": "https://musictheoryjs.com/guides/mcp/",
-  "repository": { "url": "https://github.com/Zachacious/musictheory-mcp", "source": "github" },
-  "version": "0.1.0",
+  "repository": {
+    "url": "https://github.com/Zachacious/musictheory-mcp",
+    "source": "github"
+  },
+  "version": "0.1.1",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "musictheoryjs-mcp",
-      "version": "0.1.0",
-      "transport": { "type": "stdio" }
+      "version": "0.1.1",
+      "transport": {
+        "type": "stdio"
+      }
     }
   ],
-  "remotes": [{ "type": "streamable-http", "url": "https://mcp.musictheoryjs.com/mcp" }]
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.musictheoryjs.com/mcp"
+    }
+  ]
 }
