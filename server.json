@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.zachacious/musictheory-mcp",
+  "name": "io.github.Zachacious/musictheory-mcp",
   "title": "MusicTheoryJS",
   "description": "Music theory for AI assistants: chords, scales, harmony analysis, guitar tab, MIDI and notation.",
   "websiteUrl": "https://musictheoryjs.com/guides/mcp/",

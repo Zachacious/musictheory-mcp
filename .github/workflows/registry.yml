@@ -1,6 +1,7 @@
 # Publishes server.json to the official MCP Registry
 # (registry.modelcontextprotocol.io). Auth is GitHub OIDC, so no token: the
-# registry trusts io.github.zachacious/* from this repo's workflows. The npm
+# registry trusts io.github.Zachacious/* (the GitHub username, case-sensitive)
+# from this repo's workflows. The npm
 # package must already be published, since the registry checks that its
 # package.json carries the same mcpName. Runs after each release (release.yml)
 # and by hand.
