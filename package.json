@@ -1,6 +1,6 @@
 {
   "name": "musictheoryjs-mcp",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "An MCP server that gives AI assistants real music theory: chords, scales, keys, harmony analysis, voicings, guitar tab, MIDI, notation, and tunings, powered by MusicTheoryJS.",
   "type": "module",
   "license": "MIT",
