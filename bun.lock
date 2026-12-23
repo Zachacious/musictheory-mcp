@@ -6,7 +6,7 @@
       "name": "musictheoryjs-mcp",
       "dependencies": {
         "@modelcontextprotocol/server": "^2.6.0",
-        "musictheoryjs": "^3.3.0",
+        "musictheoryjs": "^3.4.0",
         "zod": "^4.6.7",
       },
       "devDependencies": {
@@ -483,7 +483,7 @@
 
     "miniflare": ["miniflare@5.20261217.1", "", { "dependencies": { "@cloudflare/workers-types": "5.20261217.1", "@cspotcode/source-map-support": "0.8.1", "@types/ws": "8.5.10", "sharp": "0.35.5", "undici": "8.13.1", "workerd": "1.20261217.1", "ws": "8.23.1", "youch": "4.1.0-beta.10", "zod": "4.6.6" }, "peerDependencies": { "kerberos": "^2.0.0" }, "optionalPeers": ["kerberos"] }, "sha512-xNIKST4w1j9IE/NVn+WCTErvaoPL7MhU+SWT/yEg04roRe7DhbwrS7dktBoX7RAMH5Sl4kdO/uX1edZnnQNAQQ=="],
 
-    "musictheoryjs": ["musictheoryjs@3.3.0", "", {}, "sha512-qU8lvfiniI1XgkerMewu6m5rLrssJi94H6YMmVuaGmEpqQX0LAusJOeLK5sQAWcPuVtoSI5COxrsC6PQeW7c8Q=="],
+    "musictheoryjs": ["musictheoryjs@3.4.0", "", {}, "sha512-LxVPvOBJ/HXmPivEXMdtVI+96FE6YbZugwar6vN9EZV/6l5RVElNYLonreynkEYm4w8DupDwBIriSO5M+BxbpQ=="],
 
     "nanoid": ["nanoid@5.1.16", "", { "bin": { "nanoid": "bin/nanoid.js" } }, "sha512-kVrnsrJqMR8+oLJnGEmSWw9BivK5mt7H3FZatVRjrc5wGqFYuBxX1yG7+A7Gi5AefkX6t/oCkizcQgpu0cY1dQ=="],
 
